@@ -1,0 +1,183 @@
+---
+import Base from '../layouts/Base.astro';
+import { getServerSupabase } from '../lib/supabase';
+
+const supabase = getServerSupabase();
+const { data: eventData } = await supabase
+  .from('events')
+  .select('id')
+  .eq('is_active', true)
+  .order('starts_at', { ascending: true })
+  .limit(1)
+  .maybeSingle();
+
+const { data: packagesData } = await supabase
+  .from('packages')
+  .select('id,name,seats_count,price_ghs')
+  .eq('event_id', eventData?.id ?? '')
+  .order('seats_count', { ascending: true });
+
+const packages = packagesData?.length
+  ? packagesData.map((pkg) => ({
+      id: pkg.id,
+      name: pkg.name,
+      seats: pkg.seats_count,
+      price: pkg.price_ghs,
+    }))
+  : [
+      { id: 'single', name: 'Single', seats: 1, price: 200 },
+      { id: 'double', name: 'Double', seats: 2, price: 350 },
+      { id: 'triple', name: 'Triple', seats: 3, price: 550 },
+      { id: 'family', name: 'Family of 5', seats: 5, price: 850 },
+    ];
+---
+<Base title="Love on Canvas — Sip & Paint" description="Reserve your seat for an intimate sip & paint experience in Accra.">
+  <main class="px-4 pb-16 pt-10">
+    <div class="mx-auto w-full max-w-6xl">
+      <section id="welcome" class="romance-bg noise-overlay glass-card p-7 sm:p-9 md:p-12 animate-floatIn">
+        <div class="heart-bokeh">
+          <span style="top:12%; left:8%;"></span>
+          <span style="top:18%; right:12%; transform:scale(1.2);"></span>
+          <span style="bottom:20%; left:18%; transform:scale(0.8);"></span>
+          <span style="bottom:14%; right:20%;"></span>
+        </div>
+        <div class="fairy-lights">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <span class="badge">Love on Canvas • Sip & Paint</span>
+        <h1 class="mt-6 text-3xl font-display leading-tight sm:text-4xl md:text-5xl">
+          Paint, sip, and soften into a cozy evening.
+        </h1>
+        <p class="mt-4 text-base text-ink/70 sm:text-lg">
+          Love on Canvas is a warm, intimate Sip & Paint designed for meaningful connection, soft lighting,
+          and gentle guidance. Choose your package, reserve your seats, and we’ll handle the rest.
+        </p>
+
+        <div class="mt-6 space-y-3">
+          <div class="rounded-2xl bg-white/80 px-4 py-3 text-sm font-semibold text-ink shadow-sm">
+            Accra • Venue shared after confirmation
+          </div>
+          <div class="rounded-2xl bg-white/80 px-4 py-3 text-sm font-semibold text-ink shadow-sm">
+            Doors open 6:30 PM • Painting starts 7:00 PM
+          </div>
+        </div>
+
+        <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <a
+            class="rounded-full bg-forest px-6 py-3 text-center text-sm font-semibold text-white shadow-lg transition active:scale-95"
+            href="#reserve"
+          >
+            Reserve your spot
+          </a>
+          <a
+            class="rounded-full border border-ink/20 px-6 py-3 text-center text-sm font-semibold text-ink transition active:scale-95"
+            href="#mood"
+          >
+            See what to expect
+          </a>
+        </div>
+
+        <div class="mt-8 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink/50">
+          <span>Scroll</span>
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-ink/20 animate-bounce">
+            ˅
+          </span>
+        </div>
+      </section>
+
+      <section id="mood" class="mt-12">
+        <div class="glass-card p-7 sm:p-9 md:p-12">
+          <h2 class="text-2xl font-display sm:text-3xl">Tonight’s mood</h2>
+          <p class="mt-3 text-base text-ink/70 sm:text-lg">
+            Soft music, curated paint kits, and a smoothie to match the vibe. Bring your favorite person or come solo and meet new creatives.
+          </p>
+
+          <div class="mt-6 grid gap-4 md:grid-cols-2">
+            <div class="card opacity-0 translate-y-2" data-mood-card>
+              <div class="text-xl">🎨</div>
+              <h3 class="mt-2 text-base font-semibold">Guided painting (no experience needed)</h3>
+            </div>
+            <div class="card opacity-0 translate-y-2" data-mood-card>
+              <div class="text-xl">🕯️</div>
+              <h3 class="mt-2 text-base font-semibold">Cozy lighting + soft music</h3>
+            </div>
+            <div class="card opacity-0 translate-y-2" data-mood-card>
+              <div class="text-xl">🥤</div>
+              <h3 class="mt-2 text-base font-semibold">Smoothie included</h3>
+            </div>
+            <div class="card opacity-0 translate-y-2" data-mood-card>
+              <div class="text-xl">💫</div>
+              <h3 class="mt-2 text-base font-semibold">Come solo or with someone</h3>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="reserve" class="mt-12">
+        <div class="notice">
+          Ready to paint? Reserving takes less than two minutes.
+          <a class="ml-2 text-forest underline" href="/reserve">Reserve now</a>
+        </div>
+      </section>
+
+      <section class="mt-12" id="packages">
+        <h2 class="text-2xl font-display">Packages</h2>
+        <p class="mt-3 text-ink/70">All packages include guided painting, a full kit, and your smoothie selection.</p>
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          {packages.map((pkg) => (
+            <a
+              href={`/reserve?package_id=${encodeURIComponent(pkg.id)}&package_name=${encodeURIComponent(pkg.name)}&seats=${pkg.seats}&price=${pkg.price}`}
+              class="rounded-3xl border border-black/10 bg-white/80 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg active:scale-95"
+              key={pkg.name}
+            >
+              <h3 class="text-lg font-display">{pkg.name}</h3>
+              <p class="mt-2 text-sm text-ink/70">{pkg.seats} seat{pkg.seats > 1 ? 's' : ''}</p>
+              <p class="mt-4 text-xl font-semibold text-ink">₵{pkg.price}</p>
+              <p class="mt-3 text-xs font-semibold text-forest">Tap to choose</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section class="mt-12">
+        <div class="glass-card p-6">
+          <p class="text-sm font-semibold text-ink">
+            Ready to paint? Reserving takes less than two minutes.
+            <a class="ml-2 text-forest underline" href="/reserve">Reserve now</a>
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="py-10 text-center text-sm text-ink/60">
+    Love on Canvas · Crafted with care in Accra
+  </footer>
+
+  <script type="module">
+    const cards = Array.from(document.querySelectorAll('[data-mood-card]'));
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            cards.forEach((card, index) => {
+              card.style.transition = 'opacity 300ms ease, transform 300ms ease';
+              card.style.transitionDelay = `${index * 80}ms`;
+              card.style.opacity = '1';
+              card.style.transform = 'translateY(0)';
+            });
+            observer.disconnect();
+          });
+        },
+        { threshold: 0.2 }
+      );
+      const target = document.getElementById('mood');
+      if (target) observer.observe(target);
+    } else {
+      cards.forEach((card) => {
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+      });
+    }
+  </script>
+</Base>

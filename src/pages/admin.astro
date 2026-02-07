@@ -1,0 +1,184 @@
+---
+import Base from '../layouts/Base.astro';
+import { getAdminToken } from '../lib/auth';
+import { getServerSupabase } from '../lib/supabase';
+
+const cookie = Astro.cookies.get('admin_auth')?.value;
+let isAuthed = false;
+let bookings = [];
+let capacityTotal = 0;
+
+if (cookie) {
+  const token = await getAdminToken();
+  isAuthed = cookie === token;
+}
+
+if (isAuthed) {
+  const statusFilter = Astro.url.searchParams.get('status');
+  const supabase = getServerSupabase();
+
+  const { data: event } = await supabase
+    .from('events')
+    .select('id,capacity_total')
+    .eq('is_active', true)
+    .order('starts_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  capacityTotal = event?.capacity_total ?? 0;
+
+  let query = supabase
+    .from('bookings')
+    .select('id,customer_name,email,phone,smoothie,allergies,status,created_at,seats_count,package:packages(name)')
+    .order('created_at', { ascending: false });
+
+  if (statusFilter) {
+    query = query.eq('status', statusFilter);
+  }
+
+  const { data } = await query;
+  bookings = data ?? [];
+}
+
+const paidSeats = bookings
+  .filter((booking) => booking.status === 'paid')
+  .reduce((sum, booking) => sum + (booking.seats_count || 0), 0);
+
+const remainingSeats = Math.max(capacityTotal - paidSeats, 0);
+
+const smoothieCounts = bookings.reduce((acc, booking) => {
+  if (!booking.smoothie) return acc;
+  acc[booking.smoothie] = (acc[booking.smoothie] || 0) + 1;
+  return acc;
+}, {});
+---
+<Base title="Admin — Love on Canvas" description="Admin dashboard for Love on Canvas bookings.">
+  <main>
+    <div class="container">
+      {isAuthed ? (
+        <section>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <h1>Admin bookings</h1>
+            <form method="post" action="/api/admin/logout">
+              <button class="button secondary" type="submit">Log out</button>
+            </form>
+          </div>
+
+          <div class="stats">
+            <div class="card">
+              <strong>Total seats sold</strong>
+              <p>{paidSeats}</p>
+            </div>
+            <div class="card">
+              <strong>Remaining seats</strong>
+              <p>{remainingSeats}</p>
+            </div>
+            <div class="card">
+              <strong>Bookings</strong>
+              <p>{bookings.length}</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <strong>Smoothie counts</strong>
+            <div>
+              {Object.keys(smoothieCounts).length === 0 && <p>No data yet.</p>}
+              {Object.entries(smoothieCounts).map(([smoothie, count]) => (
+                <p key={smoothie}>{smoothie}: {count}</p>
+              ))}
+            </div>
+          </div>
+
+          <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.5rem;">
+            <a class="button secondary" href="/admin">All</a>
+            <a class="button secondary" href="/admin?status=paid">Paid</a>
+            <a class="button secondary" href="/admin?status=pending">Pending</a>
+            <a class="button secondary" href="/admin?status=cancelled">Cancelled</a>
+          </div>
+
+          <div style="margin-top:1.5rem; overflow-x:auto;">
+            <table class="table" id="bookings-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Package</th>
+                  <th>Seats</th>
+                  <th>Smoothie</th>
+                  <th>Allergies</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bookings.map((booking) => (
+                  <tr key={booking.id}>
+                    <td>{booking.customer_name}</td>
+                    <td>{booking.email}</td>
+                    <td>{booking.phone}</td>
+                    <td>{booking.package?.name ?? '—'}</td>
+                    <td>{booking.seats_count}</td>
+                    <td>{booking.smoothie}</td>
+                    <td>{booking.allergies ?? '—'}</td>
+                    <td>{booking.status}</td>
+                    <td>{new Date(booking.created_at).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <button class="button" type="button" id="export-csv" style="margin-top:1rem;">Export CSV</button>
+        </section>
+      ) : (
+        <section class="hero">
+          <div>
+            <span class="badge">Admin access</span>
+            <h1>Sign in</h1>
+            <p>Enter the admin password to view bookings.</p>
+          </div>
+          <div class="hero-card">
+            <form class="form" method="post" action="/api/admin/login">
+              <div>
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" required />
+              </div>
+              <button class="button" type="submit">Access admin</button>
+            </form>
+          </div>
+        </section>
+      )}
+    </div>
+  </main>
+
+  {isAuthed && (
+    <script type="module">
+      const exportButton = document.getElementById('export-csv');
+      const table = document.getElementById('bookings-table');
+
+      function tableToCsv(table) {
+        const rows = Array.from(table.querySelectorAll('tr'));
+        return rows
+          .map((row) =>
+            Array.from(row.querySelectorAll('th, td'))
+              .map((cell) => `"${cell.textContent.replace(/"/g, '""')}"`)
+              .join(',')
+          )
+          .join('\n');
+      }
+
+      exportButton?.addEventListener('click', () => {
+        if (!table) return;
+        const csv = tableToCsv(table);
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `love-on-canvas-bookings-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+      });
+    </script>
+  )}
+</Base>

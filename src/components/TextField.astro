@@ -1,0 +1,25 @@
+---
+const { id, label, type = 'text', placeholder = '', required = false, hint = '' } = Astro.props;
+const errorId = `${id}-error`;
+---
+<div class="field-group space-y-1">
+  <label class="input-label" for={id}>
+    {label}
+    {required && <span class="text-rose-500"> *</span>}
+  </label>
+  <input
+    class="input-field"
+    id={id}
+    name={id}
+    type={type}
+    placeholder={placeholder}
+    aria-describedby={hint ? `${id}-hint` : undefined}
+    aria-required={required ? 'true' : undefined}
+  />
+  {hint && (
+    <p id={`${id}-hint`} class="text-xs text-ink/60">
+      {hint}
+    </p>
+  )}
+  <p id={errorId} class="error-text hidden" aria-live="polite"></p>
+</div>

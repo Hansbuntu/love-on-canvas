@@ -1,0 +1,38 @@
+---
+const { id, name, seats, price, popular = false } = Astro.props;
+---
+<label class="block">
+  <input
+    type="radio"
+    name="package_id"
+    value={id}
+    class="peer sr-only"
+    data-package
+    data-package-id={id}
+    data-package-name={name}
+    data-seats={seats}
+    data-price={price}
+  />
+  <div class="package-card w-full text-left cursor-pointer active:scale-95 peer-checked:border-forest peer-checked:bg-forest/10 peer-checked:shadow-lg">
+    <span class="sparkle peer-checked:animate-sparkle"></span>
+    <div class="flex items-center justify-between">
+      <h3 class="text-lg font-display">{name}</h3>
+      {popular && (
+        <span class="rounded-full bg-peach/70 px-3 py-1 text-xs font-semibold text-ink">
+          Most popular
+        </span>
+      )}
+    </div>
+    <p class="mt-2 text-sm text-ink/70">{seats} seat{seats > 1 ? 's' : ''}</p>
+    <p class="mt-4 text-xl font-semibold text-ink">₵{price}</p>
+    <span class="absolute right-4 top-4 hidden h-6 w-6 items-center justify-center rounded-full border border-forest bg-forest text-white peer-checked:flex">
+      <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
+        <path
+          fill-rule="evenodd"
+          d="M16.704 5.29a1 1 0 010 1.416l-7.05 7.05a1 1 0 01-1.416 0L3.296 9.765a1 1 0 011.416-1.415l3.124 3.123 6.343-6.343a1 1 0 011.525.16z"
+          clip-rule="evenodd"
+        />
+      </svg>
+    </span>
+  </div>
+</label>

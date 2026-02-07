@@ -1,0 +1,10 @@
+---
+const { title, description, step } = Astro.props;
+---
+<section class="step-panel is-inactive" data-step={step}>
+  <div class="mb-6">
+    <h2 class="text-2xl font-display">{title}</h2>
+    {description && <p class="mt-2 text-ink/70">{description}</p>}
+  </div>
+  <slot />
+</section>

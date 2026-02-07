@@ -1,0 +1,153 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Reserve — Review" description="Review and confirm your booking.">
+  <main class="px-4 pb-16 pt-8">
+    <div class="mx-auto w-full max-w-lg">
+      <section class="glass-card p-7 sm:p-9">
+        <span class="badge">Step 4 of 4</span>
+        <h1 class="mt-4 text-3xl font-display">Review + consent</h1>
+        <p class="mt-3 text-ink/70">Confirm your details before we reserve your spot.</p>
+
+        <div class="mt-6 space-y-4">
+          <div class="rounded-2xl bg-white/70 p-4 shadow-sm">
+            <h3 class="text-lg font-display">Guest summary</h3>
+            <p class="mt-2 text-sm text-ink/70" data-summary="customer_name"></p>
+            <p class="text-sm text-ink/70" data-summary="email"></p>
+            <p class="text-sm text-ink/70" data-summary="phone"></p>
+            <a class="mt-3 inline-block text-sm font-semibold text-forest" href="/reserve">Edit guest details</a>
+          </div>
+
+          <div class="rounded-2xl bg-white/70 p-4 shadow-sm">
+            <h3 class="text-lg font-display">Experience + care</h3>
+            <p class="mt-2 text-sm text-ink/70" data-summary="attended_before"></p>
+            <p class="text-sm text-ink/70" data-summary="smoothie"></p>
+            <p class="text-sm text-ink/70" data-summary="allergies"></p>
+            <a class="mt-3 inline-block text-sm font-semibold text-forest" href="/reserve/experience">Edit preferences</a>
+          </div>
+
+          <div class="rounded-2xl bg-white/70 p-4 shadow-sm">
+            <h3 class="text-lg font-display">Package</h3>
+            <p class="mt-2 text-sm text-ink/70" data-summary="package"></p>
+            <p class="text-sm text-ink/70" data-summary="price"></p>
+            <a class="mt-3 inline-block text-sm font-semibold text-forest" href="/#packages">Edit package</a>
+          </div>
+        </div>
+
+        <form id="review-form" class="mt-6 space-y-4" novalidate>
+          <label class="flex items-start gap-3 text-sm font-semibold">
+            <input id="consent" name="consent" type="checkbox" class="mt-1 h-5 w-5 rounded border-ink/30 text-forest focus:ring-forest" required />
+            I agree to receive event-related updates regarding Love on Canvas.
+          </label>
+          <p id="consent-error" class="error-text hidden" aria-live="polite"></p>
+
+          <button class="w-full rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-lg transition active:scale-95" type="submit">
+            Pay with Paystack
+          </button>
+          <a class="block w-full rounded-full border border-ink/20 px-6 py-3 text-center text-sm font-semibold text-ink" href="/reserve/experience">
+            Back
+          </a>
+          <p id="form-message" class="text-sm text-ink/70" aria-live="polite"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    const form = document.getElementById('review-form');
+    const consent = document.getElementById('consent');
+    const error = document.getElementById('consent-error');
+    const message = document.getElementById('form-message');
+
+    function getState() {
+      return JSON.parse(localStorage.getItem('loc_booking') || '{}');
+    }
+
+    function setState(next) {
+      localStorage.setItem('loc_booking', JSON.stringify(next));
+    }
+
+    function populateSummary(state) {
+      const map = {
+        customer_name: `Name: ${state.customer_name || ''}`,
+        email: `Email: ${state.email || ''}`,
+        phone: `Phone: ${state.phone || ''}`,
+        attended_before: `Experience: ${state.attended_before || ''}`,
+        smoothie: `Smoothie: ${state.smoothie || ''}`,
+        allergies: `Allergies: ${state.allergies || 'None provided'}`,
+        package: `${state.package_name || ''} · ${state.seats_count || 0} seats`,
+        price: `Total: ₵${state.price_ghs || 0}`,
+      };
+
+      document.querySelectorAll('[data-summary]').forEach((node) => {
+        const key = node.dataset.summary;
+        node.textContent = map[key] || '';
+      });
+    }
+
+    function validateState(state) {
+      if (!state.customer_name || !state.email || !state.phone) return false;
+      if (!state.attended_before || !state.smoothie) return false;
+      if (!state.package_id) return false;
+      return true;
+    }
+
+    const state = getState();
+    populateSummary(state);
+    if (!state.package_id) {
+      message.textContent = 'Please choose a package before continuing.';
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.textContent = '';
+      error.classList.add('hidden');
+
+      if (!validateState(state)) {
+        message.textContent = 'Some details are missing. Please review your steps.';
+        return;
+      }
+
+      if (!consent.checked) {
+        error.textContent = 'Please agree to receive updates.';
+        error.classList.remove('hidden');
+        return;
+      }
+
+      setState({ ...state, consent: true });
+
+      message.textContent = 'Redirecting to Paystack...';
+
+      try {
+        const response = await fetch('/api/paystack/initialize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customer_name: state.customer_name,
+            email: state.email,
+            phone: state.phone,
+            attended_before: state.attended_before,
+            smoothie: state.smoothie,
+            allergies: state.allergies,
+            consent: true,
+            package_id: state.package_id,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || 'Unable to start payment.');
+        }
+
+        const data = await response.json();
+        if (!data.authorization_url) {
+          throw new Error('Missing Paystack authorization URL.');
+        }
+
+        window.location.href = data.authorization_url;
+      } catch (err) {
+        message.textContent = err.message || 'Payment could not be started.';
+      }
+    });
+  </script>
+</Base>

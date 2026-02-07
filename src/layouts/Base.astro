@@ -1,0 +1,53 @@
+---
+import '../styles/global.css';
+
+const { title = 'Love on Canvas', description = 'Sip & Paint booking experience in Accra' } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  </head>
+  <body>
+    <header class="px-4 pt-5">
+      <div class="mx-auto flex w-full max-w-6xl items-center justify-center">
+        <a href="/" class="text-sm font-semibold text-ink">Love on Canvas</a>
+      </div>
+    </header>
+    <slot />
+
+    <script type="module">
+      const backBtn = document.getElementById('nav-back');
+      const forwardBtn = document.getElementById('nav-forward');
+      backBtn?.addEventListener('click', () => history.back());
+      forwardBtn?.addEventListener('click', () => history.forward());
+    </script>
+
+    <div class="fixed inset-y-0 left-3 z-30 flex items-center">
+      <button
+        type="button"
+        class="h-10 w-10 rounded-full border border-ink/30 bg-white/80 text-ink shadow-sm transition hover:-translate-x-0.5 active:scale-95"
+        id="nav-back"
+        aria-label="Go back"
+      >
+        ←
+      </button>
+    </div>
+    <div class="fixed inset-y-0 right-3 z-30 flex items-center">
+      <button
+        type="button"
+        class="h-10 w-10 rounded-full border border-ink/30 bg-white/80 text-ink shadow-sm transition hover:translate-x-0.5 active:scale-95"
+        id="nav-forward"
+        aria-label="Go forward"
+      >
+        →
+      </button>
+    </div>
+  </body>
+</html>

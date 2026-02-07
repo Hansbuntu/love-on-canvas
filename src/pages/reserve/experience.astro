@@ -1,0 +1,123 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Reserve — Experience" description="Experience and care preferences.">
+  <main class="px-4 pb-16 pt-8">
+    <div class="mx-auto w-full max-w-lg">
+      <section class="glass-card p-7 sm:p-9">
+        <span class="badge">Step 2 of 4</span>
+        <h1 class="mt-4 text-3xl font-display">Experience + care</h1>
+        <p class="mt-3 text-ink/70">We’d love to know your comfort level and preferences.</p>
+
+        <form id="step-form" class="mt-6 space-y-5" novalidate>
+          <div>
+            <label class="input-label" for="attended_before">Have you attended a Sip & Paint before?</label>
+            <select id="attended_before" name="attended_before" class="input-field" required>
+              <option value="">Select one</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+              <option value="This will be my first time">This will be my first time</option>
+            </select>
+            <p id="attended_before-error" class="error-text hidden" aria-live="polite"></p>
+          </div>
+
+          <div>
+            <label class="input-label" for="smoothie">Smoothie preference</label>
+            <select id="smoothie" name="smoothie" class="input-field" required>
+              <option value="">Select one</option>
+              <option value="Pineapple–Mango">Pineapple–Mango</option>
+              <option value="Pineapple–Cucumber">Pineapple–Cucumber</option>
+              <option value="Watermelon–Coconut">Watermelon–Coconut</option>
+            </select>
+            <p id="smoothie-error" class="error-text hidden" aria-live="polite"></p>
+          </div>
+
+          <div>
+            <label class="input-label" for="allergies">Allergies (optional)</label>
+            <textarea id="allergies" name="allergies" class="input-field" rows="4" placeholder="Let us know if you have allergies."></textarea>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <button class="w-full rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-lg transition active:scale-95" type="submit">
+              Next
+            </button>
+            <a class="w-full rounded-full border border-ink/20 px-6 py-3 text-center text-sm font-semibold text-ink" href="/reserve">
+              Back
+            </a>
+          </div>
+
+          <p id="form-message" class="text-sm text-ink/70" aria-live="polite"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    const form = document.getElementById('step-form');
+    const message = document.getElementById('form-message');
+
+    function getState() {
+      return JSON.parse(localStorage.getItem('loc_booking') || '{}');
+    }
+
+    function setState(next) {
+      localStorage.setItem('loc_booking', JSON.stringify(next));
+    }
+
+    function setError(id, text) {
+      const error = document.getElementById(`${id}-error`);
+      const input = document.getElementById(id);
+      if (!error) return;
+      error.textContent = text;
+      error.classList.remove('hidden');
+      input?.classList.add('border-red-400');
+    }
+
+    function clearError(id) {
+      const error = document.getElementById(`${id}-error`);
+      const input = document.getElementById(id);
+      if (!error) return;
+      error.textContent = '';
+      error.classList.add('hidden');
+      input?.classList.remove('border-red-400');
+    }
+
+    function hydrate() {
+      const state = getState();
+      if (state.attended_before) document.getElementById('attended_before').value = state.attended_before;
+      if (state.smoothie) document.getElementById('smoothie').value = state.smoothie;
+      if (state.allergies) document.getElementById('allergies').value = state.allergies;
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      message.textContent = '';
+      clearError('attended_before');
+      clearError('smoothie');
+
+      const data = {
+        attended_before: document.getElementById('attended_before').value,
+        smoothie: document.getElementById('smoothie').value,
+        allergies: document.getElementById('allergies').value.trim(),
+      };
+
+      let valid = true;
+      if (!data.attended_before) {
+        setError('attended_before', 'Please select an option.');
+        valid = false;
+      }
+      if (!data.smoothie) {
+        setError('smoothie', 'Please select a smoothie.');
+        valid = false;
+      }
+
+      if (!valid) return;
+
+      const state = getState();
+      setState({ ...state, ...data });
+      window.location.href = '/reserve/review';
+    });
+
+    hydrate();
+  </script>
+</Base>

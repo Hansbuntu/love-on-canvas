@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+
+const reference = Astro.url.searchParams.get('reference') ?? '';
+---
+<Base title="Confirmation — Love on Canvas" description="Payment confirmation for Love on Canvas booking.">
+  <main>
+    <div class="container">
+      <section class="hero">
+        <div>
+          <span class="badge">Payment status</span>
+          <h1>Thanks for reserving your spot.</h1>
+          <p id="status-line">We are verifying your payment now.</p>
+          <p><strong>Booking reference:</strong> <span id="reference">{reference || 'N/A'}</span></p>
+          <div id="result-box" class="notice" style="display:none;"></div>
+          <a class="button secondary" href="/">Return home</a>
+        </div>
+        <div class="hero-card">
+          <h2>What happens next</h2>
+          <p>Once your payment is confirmed, your booking status updates instantly in our admin list.</p>
+          <p>If confirmation takes more than a minute, leave this page open and it will refresh automatically.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    const reference = new URLSearchParams(window.location.search).get('reference');
+    const statusLine = document.getElementById('status-line');
+    const resultBox = document.getElementById('result-box');
+    const refSpan = document.getElementById('reference');
+
+    if (reference) {
+      refSpan.textContent = reference;
+    }
+
+    async function checkStatus() {
+      if (!reference) {
+        statusLine.textContent = 'No reference provided.';
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/paystack/verify?reference=${encodeURIComponent(reference)}`);
+        const data = await response.json();
+
+        if (data.status === 'paid') {
+          statusLine.textContent = 'Payment received.';
+          resultBox.style.display = 'block';
+          resultBox.textContent = `Confirmed! Your booking is paid. Reference: ${reference}`;
+          return;
+        }
+
+        statusLine.textContent = 'Payment pending verification.';
+        resultBox.style.display = 'block';
+        resultBox.textContent = 'We are still waiting for confirmation from Paystack.';
+      } catch (error) {
+        statusLine.textContent = 'Verification failed. Please refresh shortly.';
+      }
+    }
+
+    checkStatus();
+    setInterval(checkStatus, 15000);
+  </script>
+</Base>
